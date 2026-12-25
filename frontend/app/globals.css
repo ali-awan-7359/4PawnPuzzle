@@ -1,91 +1,221 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
-  --color-baize: #17382f;
-  --color-sage: #b4cbbf;
-  --color-ivory: #fbf3e2;
-  --color-ink: #2a1a10;
-  --color-maple: #e6c08a;
-  --color-walnut: #a56b3f;
-  --color-frame: #5a3420;
-  --color-gold: #f4cf57;
-  --color-capture: #e2614b;
+@theme inline {
+  --font-sans: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
-  body {
-    @apply bg-baize font-sans text-ivory antialiased;
+  html {
+    color-scheme: dark;
   }
-
+  body {
+    background: #030407;
+    color: #fff;
+    @apply font-sans text-[17px]/[1.5] antialiased;
+  }
+  button {
+    @apply cursor-pointer disabled:cursor-default;
+  }
   :focus-visible {
-    outline: 3px solid var(--color-gold);
+    outline: 3px solid var(--accent, #fff);
     outline-offset: 3px;
   }
 }
 
 @layer components {
-  /* ---------- Page ---------- */
-
-  .layout {
-    /* Space the board has to leave for everything else on screen. */
-    --chrome: 23rem;
-    --board: clamp(13rem, min(100vw - 3rem, (100dvh - var(--chrome)) * 2 / 3), 32rem);
-    @apply mx-auto grid min-h-dvh max-w-6xl content-center justify-center gap-6 px-6 py-6;
-    grid-template-columns: var(--board);
+  .game {
+    @apply fixed inset-0 overflow-hidden;
   }
 
-  .title {
-    @apply text-4xl leading-[0.95] font-extrabold tracking-tight text-balance;
+  /* ---------- 3D board ---------- */
+
+  .stage {
+    @apply absolute inset-0 opacity-0 transition-opacity duration-1000;
+
+    &[data-ready] {
+      @apply opacity-100;
+    }
+    canvas {
+      @apply absolute inset-0 size-full touch-none select-none;
+    }
   }
 
-  .play {
-    @apply relative;
-    container-type: inline-size;
+  /* ---------- Words and controls, laid over it ---------- */
+
+  .topbar {
+    @apply absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-6 px-5 py-3 sm:px-8 sm:py-4;
+    background: linear-gradient(#030407b0, transparent);
+  }
+
+  .swatch {
+    @apply grid h-11 w-8 place-items-center;
+
+    span {
+      @apply size-[18px] rounded-full transition-transform;
+    }
+    &[aria-pressed="true"] span {
+      @apply scale-110;
+      box-shadow: 0 0 0 2px #030407, 0 0 0 4px #fff;
+    }
+  }
+
+  .intro {
+    @apply absolute inset-0 flex flex-col items-start justify-end px-5 pb-10 transition-opacity duration-700 sm:px-8 sm:pb-14;
+    background: linear-gradient(to top, #030407e0 12%, transparent 55%);
+
+    @media (min-width: 40rem) {
+      background: linear-gradient(60deg, #030407c0, transparent 50%);
+    }
+  }
+  .intro-title {
+    @apply max-w-[8em] font-medium text-balance;
+    font-size: clamp(44px, 8vw, 116px);
+    line-height: 0.98;
+    letter-spacing: -0.04em;
+  }
+
+  .hud {
+    @apply pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-x-10 gap-y-3 px-5 pt-10 pb-5 transition-[opacity,translate] duration-700 sm:px-8 sm:pb-7;
+    background: linear-gradient(transparent, #030407c0);
+
+    > * {
+      @apply pointer-events-auto;
+    }
+  }
+
+  .intro[inert],
+  .hud[inert],
+  .game:has(.win[open]) .hud {
+    @apply pointer-events-none opacity-0;
+
+    > * {
+      @apply pointer-events-none;
+    }
+  }
+  .hud[inert] {
+    @apply translate-y-4;
   }
 
   .stats {
-    @apply grid grid-cols-4 gap-x-3;
+    @apply flex gap-x-6 sm:gap-x-8;
+
+    dt {
+      @apply text-sm text-white/75;
+    }
+    dd {
+      @apply text-3xl font-medium tracking-tight tabular-nums;
+    }
   }
 
   .solution {
-    @apply mt-4 flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2;
+    @apply flex items-center gap-4;
+  }
+  .solution-note {
+    @apply max-w-[22ch] text-sm/[1.35] text-pretty;
   }
 
-  /* Side by side once there is room, including phones held sideways. */
-  @media (min-width: 64rem), (orientation: landscape) and (min-width: 40rem) {
-    .layout {
-      --chrome: 5rem;
-      --board: clamp(13rem, min(50vw, (100dvh - var(--chrome)) * 2 / 3), 32rem);
-      grid-template-columns: minmax(0, 28rem) var(--board);
-      grid-template-areas: "intro play" "panel play";
-      @apply gap-x-10 gap-y-8 lg:gap-x-20;
+  .controls {
+    @apply ml-auto flex items-center gap-3;
+  }
+
+  .hint {
+    @apply pointer-events-none absolute inset-x-5 top-14 grid min-h-11 place-items-center text-center text-sm text-white/85 sm:inset-x-80 sm:top-4;
+  }
+
+  .button {
+    @apply min-h-11 px-5 font-semibold transition-colors disabled:opacity-40;
+    background: #fff;
+    color: #050505;
+
+    @media (hover: hover) {
+      &:enabled:hover {
+        background: var(--accent);
+      }
     }
-    .intro {
-      grid-area: intro;
-      align-self: end;
+  }
+  .button-ghost {
+    background: #03040766;
+    color: #fff;
+    box-shadow: inset 0 0 0 1px #ffffff80;
+
+    @media (hover: hover) {
+      &:enabled:hover {
+        color: #050505;
+      }
     }
-    .play {
-      grid-area: play;
+  }
+  .link {
+    @apply min-h-11 underline decoration-1 underline-offset-4;
+
+    &:hover {
+      color: var(--accent);
     }
-    .panel {
-      grid-area: panel;
-    }
+  }
+
+  @media (max-width: 40rem) {
     .stats {
-      @apply grid-cols-2 gap-y-4;
+      @apply w-full justify-between gap-x-2;
+
+      dd {
+        @apply text-2xl;
+      }
+    }
+    .hud {
+      @apply gap-x-3;
+    }
+    .button {
+      @apply px-3.5;
+    }
+    .controls {
+      @apply gap-2;
     }
     .solution {
-      @apply lg:mt-8;
+      @apply gap-3;
     }
   }
 
-  @media (min-width: 64rem) {
-    .title {
-      @apply text-7xl;
+  @media (max-width: 22rem) {
+    .topbar h1 {
+      @apply sr-only;
     }
   }
 
-  /* ---------- Board ---------- */
+  /* A phone on its side: the controls go beside the board, not under it. */
+  @media (max-height: 30rem) and (min-width: 35rem) {
+    .hud {
+      @apply grid grid-cols-[auto_1fr_auto] bg-none;
+    }
+    .stats {
+      @apply grid grid-cols-2 gap-x-6 gap-y-1;
+
+      dd {
+        @apply text-2xl;
+      }
+    }
+    .solution {
+      @apply col-start-1 row-start-2 max-w-60;
+    }
+    .controls {
+      @apply col-start-3 row-start-2;
+    }
+    .hint {
+      @apply inset-x-auto top-12 left-5 max-w-44 place-items-start text-left sm:left-8;
+    }
+  }
+
+  /* ---------- Flat board ---------- */
+
+  .flat {
+    @apply absolute top-1/2 left-1/2 -translate-1/2;
+    width: min(100vw - 4rem, (100dvh - 15rem) * 2 / 3, 30rem);
+  }
+  .game:not([data-scene="flat"]) .flat {
+    @apply pointer-events-none size-px overflow-hidden;
+    clip-path: inset(50%);
+  }
+  .game[data-scene="flat"]:not([data-playing]) .flat {
+    @apply invisible;
+  }
 
   .board {
     @apply relative grid aspect-[4/6] w-full select-none;
@@ -96,12 +226,10 @@
   .base {
     @apply pointer-events-none absolute inset-0 grid;
     grid-template: repeat(6, 1fr) / repeat(4, 1fr);
-    /* On the group, so the slabs cast one shared shadow. */
-    filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.4));
   }
 
   .slab {
-    @apply -m-2 rounded-xl bg-frame;
+    @apply -m-1.5 bg-[#24262c];
   }
 
   .square {
@@ -109,10 +237,10 @@
     -webkit-tap-highlight-color: transparent;
 
     &[data-shade="light"] {
-      @apply bg-maple;
+      background: #cbbd9f;
     }
     &[data-shade="dark"] {
-      @apply bg-walnut;
+      background: color-mix(in srgb, var(--deep), #6d747a 45%);
     }
     &[data-piece="w"] {
       @apply cursor-grab;
@@ -122,23 +250,23 @@
       @apply cursor-pointer;
     }
     &[data-last] {
-      box-shadow: inset 0 0 0 100vmax rgb(244 207 87 / 0.32);
+      box-shadow: inset 0 0 0 3px var(--accent);
     }
     &[data-selected] {
-      @apply bg-gold;
+      background: var(--accent);
       box-shadow: none;
     }
     &[data-target="capture"] {
-      @apply bg-capture;
+      background: #ff7a5c;
       box-shadow: none;
     }
     &[data-target="move"]::after {
       content: "";
-      @apply absolute inset-[34%] rounded-full bg-baize;
+      @apply absolute inset-[34%] rounded-full bg-[#050505];
     }
     &:focus-visible {
       outline-offset: -4px;
-      outline-color: var(--color-baize);
+      outline-color: #050505;
     }
   }
 
@@ -155,64 +283,33 @@
     }
   }
 
-  .controls {
-    @apply absolute bottom-0 left-0 flex items-end gap-2;
-    width: 75%;
-    height: calc(100% / 6 - 1rem);
-  }
-
-  /* ---------- Buttons ---------- */
-
-  .button {
-    @apply min-h-11 cursor-pointer rounded-lg px-4 font-semibold transition-colors disabled:cursor-default disabled:opacity-45;
-  }
-  .button-light {
-    @apply bg-ivory text-ink enabled:hover:bg-gold;
-  }
-  .button-ghost {
-    @apply border border-sage/60 text-ivory enabled:hover:bg-ivory/10;
-  }
-  .button-dark {
-    @apply bg-ink text-ivory hover:bg-frame;
-  }
-  .button-outline {
-    @apply border border-ink/50 text-ink hover:bg-ink/10;
-  }
-
-  /* Keeps the controls clear of d1 on the smallest boards. */
-  @container (max-width: 17rem) {
-    .controls .button {
-      @apply min-h-9 px-2.5 text-sm;
-    }
-  }
-
   /* ---------- Win dialog ---------- */
 
   .win {
-    @apply m-0 h-dvh max-h-none w-screen max-w-none place-items-center bg-transparent p-6;
+    @apply m-0 h-dvh max-h-none w-screen max-w-none items-end justify-items-start bg-transparent p-5 sm:p-8;
 
     &[open] {
       @apply grid;
     }
+    /* Clear, so the lights and the board stay in view. */
     &::backdrop {
-      background: rgb(23 56 47 / 0.55);
-      backdrop-filter: blur(10px);
+      background: linear-gradient(transparent 40%, #030407b0);
     }
     canvas {
       @apply pointer-events-none absolute inset-0 size-full;
     }
-    :focus-visible {
-      outline-color: var(--color-baize);
-    }
   }
 
   .win-card {
-    @apply relative w-full max-w-md rounded-2xl bg-maple p-8 text-ink shadow-2xl;
+    @apply relative w-full max-w-md bg-[#050505] p-7 text-white;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .piece {
+  .piece,
+  .stage,
+  .intro,
+  .hud {
     transition: none !important;
   }
 }

@@ -25,13 +25,13 @@ export default function SolutionControl({ solution, disabled, dispatch }: Props)
     <div className="solution">
       <button
         type="button"
-        className="button button-ghost shrink-0"
+        className="button button-ghost"
         disabled={disabled}
         onClick={() => dispatch({ type: running ? "stop" : "solve" })}
       >
         {running ? "Stop" : "Show solution"}
       </button>
-      <p className="flex-1 basis-36 text-sm text-pretty text-sage">{describe(solution)}</p>
+      <p className="solution-note">{describe(solution)}</p>
     </div>
   );
 }

@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useReducer } from "react";
+import { useEffect, useReducer, useState, type CSSProperties } from "react";
 import Board from "./Board";
+import Settings from "./Settings";
 import SolutionControl from "./SolutionControl";
+import Stage from "./Stage";
 import WinDialog from "./WinDialog";
 import {
   gameReducer,
@@ -10,17 +12,25 @@ import {
   pawnsLeft,
   SHORTEST_SOLUTION,
   squareName,
+  type Square,
 } from "@/lib/puzzle";
-import { recordScore, useBestScore } from "@/lib/useBestScore";
+import { bestScore, recordScore, SKIES, skyChoice } from "@/lib/settings";
 import { useSolution } from "@/lib/useSolution";
 
 export default function Game() {
   const [state, dispatch] = useReducer(gameReducer, INITIAL_STATE);
   useSolution(state, dispatch);
-  const best = useBestScore();
+  const best = bestScore.use();
+  const sky = SKIES[skyChoice.use()];
+  const [scene, setScene] = useState<"loading" | "3d" | "flat">("loading");
+  const [begun, setBegun] = useState(false);
+  const [focused, setFocused] = useState<Square | null>(null);
+  const [viewMoved, setViewMoved] = useState(false);
+  const [viewReset, setViewReset] = useState(0);
   const moves = state.history.length;
   const remaining = pawnsLeft(state.pieces);
   const won = remaining === 0;
+  const playing = begun && scene !== "loading";
 
   useEffect(() => {
     if (won && !state.assisted) recordScore(moves);
@@ -29,27 +39,75 @@ export default function Game() {
   const stats = [
     ["Pawns left", remaining],
     ["Moves", moves],
-    ["Your best", best ?? "–"],
+    ["Your best", best || "–"],
     ["Shortest", SHORTEST_SOLUTION],
   ] as const;
 
   return (
-    <main className="layout">
-      <header className="intro">
-        <h1 className="title">Capture the Pawns!</h1>
-        <p className="mt-3 max-w-[38ch] text-pretty text-sage lg:mt-5 lg:text-lg">
-          Take all four black pawns. Only white moves, and only the knight can
-          jump the gap.
-        </p>
+    <main
+      className="game"
+      data-playing={playing || undefined}
+      data-scene={scene}
+      style={{ "--accent": sky.accent, "--deep": sky.deep } as CSSProperties}
+    >
+      {scene !== "flat" && (
+        <Stage
+          state={state}
+          dispatch={dispatch}
+          sky={sky}
+          focused={focused}
+          begun={begun}
+          viewReset={viewReset}
+          onReady={() => setScene("3d")}
+          onViewMoved={setViewMoved}
+          onFail={() => setScene("flat")}
+        />
+      )}
+
+      <header className="topbar">
+        <h1 className="mr-auto font-medium">4 Pawn Puzzle</h1>
+        <Settings />
       </header>
 
-      <div className="play">
-        <Board state={state} dispatch={dispatch} />
-        {/* Sits in the corner where a1 to c1 would be. */}
+      {/* On the 3D board this is out of sight, for keyboards and screen readers. */}
+      <div className="flat" inert={!playing}>
+        <Board state={state} dispatch={dispatch} onFocusSquare={setFocused} />
+      </div>
+
+      <section className="intro" inert={playing}>
+        <h2 className="intro-title">Capture the Pawns!</h2>
+        <p className="mt-4 max-w-[36ch] text-pretty">
+          Take all four black pawns. Only White moves, and only the knight can
+          jump the gap.
+        </p>
+        <button
+          type="button"
+          className="button mt-6"
+          disabled={begun}
+          onClick={() => setBegun(true)}
+        >
+          {begun ? "Loading…" : "Play"}
+        </button>
+      </section>
+
+      <div className="hud" inert={!playing}>
+        <dl className="stats">
+          {stats.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <SolutionControl
+          solution={state.solution}
+          disabled={won}
+          dispatch={dispatch}
+        />
         <div className="controls">
           <button
             type="button"
-            className="button button-light"
+            className="button"
             disabled={moves === 0}
             onClick={() => dispatch({ type: "undo" })}
           >
@@ -61,28 +119,28 @@ export default function Game() {
             disabled={moves === 0}
             onClick={() => dispatch({ type: "reset" })}
           >
-            Reset
+            Restart
           </button>
         </div>
       </div>
 
-      <div className="panel">
-        <dl className="stats">
-          {stats.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-sm text-sage">{label}</dt>
-              <dd className="text-2xl font-bold tabular-nums lg:text-4xl">
-                {value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <SolutionControl
-          solution={state.solution}
-          disabled={won}
-          dispatch={dispatch}
-        />
-      </div>
+      {playing && scene === "3d" && (
+        <div className="hint">
+          {viewMoved ? (
+            <button
+              type="button"
+              className="link pointer-events-auto px-3"
+              onClick={() => setViewReset((count) => count + 1)}
+            >
+              Reset view
+            </button>
+          ) : (
+            moves === 0 &&
+            !state.solution &&
+            "Drag a piece to move it. Drag the sky to look around."
+          )}
+        </div>
+      )}
 
       <p className="sr-only" role="status">
         {state.lastMove &&

@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { SHORTEST_SOLUTION } from "@/lib/puzzle";
 
 /** Lets the final capture land before the dialog covers the board. */
-const OPEN_DELAY = 450;
+const OPEN_DELAY = 1500;
 
 interface Props {
   moves: number;
@@ -52,19 +52,19 @@ export default function WinDialog({ moves, assisted, onRestart }: Props) {
     <dialog ref={dialogRef} className="win" aria-labelledby="win-title">
       <canvas ref={canvasRef} aria-hidden="true" />
       <div className="win-card">
-        <h2 id="win-title" className="text-4xl font-extrabold tracking-tight">
+        <h2 id="win-title" className="text-4xl font-medium tracking-tight">
           {assisted ? "Solved" : "Victory!"}
         </h2>
         <p className="mt-3 text-lg text-pretty">
           {message(moves, assisted)}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <button type="button" className="button button-dark" onClick={onRestart}>
+          <button type="button" className="button" onClick={onRestart}>
             Play again
           </button>
           <button
             type="button"
-            className="button button-outline"
+            className="button button-ghost"
             onClick={() => dialogRef.current?.close()}
           >
             View board

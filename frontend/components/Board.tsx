@@ -40,9 +40,11 @@ interface Drag {
 interface Props {
   state: GameState;
   dispatch: Dispatch<GameAction>;
+  /** Told which square the keyboard is on, or null when it leaves. */
+  onFocusSquare?: (square: Square | null) => void;
 }
 
-export default function Board({ state, dispatch }: Props) {
+export default function Board({ state, dispatch, onFocusSquare }: Props) {
   const { pieces, selectedId, lastMove } = state;
   const boardRef = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: string; x: number; y: number } | null>(null);
@@ -157,7 +159,13 @@ export default function Board({ state, dispatch }: Props) {
             aria-pressed={piece ? piece.id === selectedId : undefined}
             tabIndex={sameSquare(square, focusSquare) ? 0 : -1}
             style={{ gridRow: square.row + 1, gridColumn: square.col + 1 }}
-            onFocus={() => setFocusSquare(square)}
+            onFocus={(event) => {
+              setFocusSquare(square);
+              if (event.currentTarget.matches(":focus-visible")) {
+                onFocusSquare?.(square);
+              }
+            }}
+            onBlur={() => onFocusSquare?.(null)}
             onClick={() => {
               if (!justDragged.current) dispatch({ type: "tap", square });
             }}

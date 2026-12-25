@@ -4,6 +4,20 @@ A chess puzzle on a broken 17-square board. Capture all four black pawns.
 
 **Play it: https://4pawnpuzzle.vercel.app**
 
+<p>
+  <img src="docs/desktop.png" alt="The puzzle on a desktop, with the knight selected and two pawns it can capture marked in red" height="380">
+  <img src="docs/phone.png" alt="The starting position on a phone" height="380">
+</p>
+
+## Features
+
+- **Show solution:** plays a shortest solution from any position, or tells you
+  if it can no longer be won
+- Drag, tap or keyboard controls, on desktop and mobile
+- Legal moves, captures and the last move marked on the board
+- Undo and reset
+- Move counter and saved best score, to compare with the 25-move minimum
+
 ## Rules
 
 - Only White moves. The black pawns stay where they are.

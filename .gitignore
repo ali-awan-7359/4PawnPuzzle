@@ -1,9 +1,16 @@
-# Ignore node_modules
+# dependencies
 node_modules/
 
-# ignore logs, environment files, and build outputs
-*.log
-.env
+# build output
+.next/
+out/
 dist/
 build/
+*.tsbuildinfo
+next-env.d.ts
+
+# logs, environment files, local tooling
+*.log
+.env*
+.vercel/
 .DS_Store

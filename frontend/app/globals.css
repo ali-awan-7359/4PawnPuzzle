@@ -1,0 +1,211 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --color-baize: #17382f;
+  --color-sage: #b4cbbf;
+  --color-ivory: #fbf3e2;
+  --color-ink: #2a1a10;
+  --color-maple: #e6c08a;
+  --color-walnut: #a56b3f;
+  --color-frame: #5a3420;
+  --color-gold: #f4cf57;
+  --color-capture: #c5301f;
+}
+
+@layer base {
+  body {
+    @apply bg-baize font-sans text-ivory antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* ---------- Page ---------- */
+
+  .layout {
+    /* Space the board has to leave for everything else on screen. */
+    --chrome: 19rem;
+    --board: clamp(13rem, min(100vw - 3rem, (100dvh - var(--chrome)) * 2 / 3), 32rem);
+    @apply mx-auto grid min-h-dvh max-w-6xl content-center justify-center gap-6 px-6 py-6;
+    grid-template-columns: var(--board);
+  }
+
+  .title {
+    @apply text-4xl leading-[0.95] font-extrabold tracking-tight text-balance;
+  }
+
+  .play {
+    @apply relative;
+    container-type: inline-size;
+  }
+
+  .stats {
+    @apply grid grid-cols-4 gap-x-3;
+  }
+
+  /* Side by side once there is room, including phones held sideways. */
+  @media (min-width: 64rem), (orientation: landscape) and (min-width: 40rem) {
+    .layout {
+      --chrome: 5rem;
+      --board: clamp(13rem, min(50vw, (100dvh - var(--chrome)) * 2 / 3), 32rem);
+      grid-template-columns: minmax(0, 28rem) var(--board);
+      grid-template-areas: "intro play" "stats play";
+      @apply gap-x-10 gap-y-8 lg:gap-x-20;
+    }
+    .intro {
+      grid-area: intro;
+      align-self: end;
+    }
+    .play {
+      grid-area: play;
+    }
+    .stats {
+      grid-area: stats;
+      @apply grid-cols-2 content-start gap-y-4;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .title {
+      @apply text-7xl;
+    }
+  }
+
+  /* ---------- Board ---------- */
+
+  .board {
+    @apply relative grid aspect-[4/6] w-full select-none;
+    grid-template: repeat(6, 1fr) / repeat(4, 1fr);
+    -webkit-touch-callout: none;
+  }
+
+  .base {
+    @apply pointer-events-none absolute inset-0 grid;
+    grid-template: repeat(6, 1fr) / repeat(4, 1fr);
+    /* On the group, so the slabs cast one shared shadow. */
+    filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.4));
+  }
+
+  .slab {
+    @apply -m-2 rounded-xl bg-frame;
+  }
+
+  .square {
+    @apply relative min-h-0 min-w-0;
+    -webkit-tap-highlight-color: transparent;
+
+    &[data-shade="light"] {
+      @apply bg-maple;
+    }
+    &[data-shade="dark"] {
+      @apply bg-walnut;
+    }
+    &[data-piece="w"] {
+      @apply cursor-grab;
+      touch-action: none;
+    }
+    &[data-target] {
+      @apply cursor-pointer;
+    }
+    &[data-last] {
+      box-shadow: inset 0 0 0 100vmax rgb(244 207 87 / 0.32);
+    }
+    &[data-selected] {
+      @apply bg-gold;
+      box-shadow: none;
+    }
+    &[data-target]::after {
+      content: "";
+      @apply absolute rounded-full;
+    }
+    &[data-target="move"]::after {
+      @apply inset-[34%] bg-baize;
+    }
+    &[data-target="capture"]::after {
+      @apply inset-[4%] border-[5px] border-capture;
+    }
+    &:focus-visible {
+      outline-offset: -4px;
+      outline-color: var(--color-baize);
+    }
+  }
+
+  .piece {
+    @apply pointer-events-none absolute top-0 left-0 p-[2%];
+    width: 25%;
+    height: calc(100% / 6);
+    transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    &[data-held] {
+      z-index: 1;
+      transition: none;
+      filter: drop-shadow(0 8px 6px rgb(0 0 0 / 0.35));
+    }
+  }
+
+  .controls {
+    @apply absolute bottom-0 left-0 flex items-end gap-2;
+    width: 75%;
+    height: calc(100% / 6 - 1rem);
+  }
+
+  /* ---------- Buttons ---------- */
+
+  .button {
+    @apply min-h-11 cursor-pointer rounded-lg px-4 font-semibold transition-colors disabled:cursor-default disabled:opacity-45;
+  }
+  .button-light {
+    @apply bg-ivory text-ink enabled:hover:bg-gold;
+  }
+  .button-ghost {
+    @apply border border-sage/60 text-ivory enabled:hover:bg-ivory/10;
+  }
+  .button-dark {
+    @apply bg-ink text-ivory hover:bg-frame;
+  }
+  .button-outline {
+    @apply border border-ink/50 text-ink hover:bg-ink/10;
+  }
+
+  /* Keeps the controls clear of d1 on the smallest boards. */
+  @container (max-width: 17rem) {
+    .controls .button {
+      @apply px-2.5 text-sm;
+    }
+  }
+
+  /* ---------- Win dialog ---------- */
+
+  .win {
+    @apply m-0 h-dvh max-h-none w-screen max-w-none place-items-center bg-transparent p-6;
+
+    &[open] {
+      @apply grid;
+    }
+    &::backdrop {
+      background: rgb(23 56 47 / 0.55);
+      backdrop-filter: blur(10px);
+    }
+    canvas {
+      @apply pointer-events-none absolute inset-0 size-full;
+    }
+    :focus-visible {
+      outline-color: var(--color-baize);
+    }
+  }
+
+  .win-card {
+    @apply w-full max-w-md rounded-2xl bg-maple p-8 text-ink shadow-2xl;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece {
+    transition: none !important;
+  }
+}

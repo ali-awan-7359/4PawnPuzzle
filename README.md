@@ -6,8 +6,8 @@ Capture all four black pawns.
 **Play it: https://4pawnpuzzle.vercel.app**
 
 <p>
-  <img src="docs/desktop.png" alt="The puzzle on a desktop, with the knight selected and two pawns it can capture marked in red" height="380">
-  <img src="docs/phone.png" alt="The starting position on a phone" height="380">
+  <img src="docs/desktop.png" alt="The opening shot: a carved stone knight beside the board, under green northern lights" height="380">
+  <img src="docs/phone.png" alt="The 3D board on a phone, with the knight selected and two pawns it can capture ringed in red" height="380">
 </p>
 
 ## Features

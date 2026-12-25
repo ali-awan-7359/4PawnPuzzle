@@ -10,7 +10,7 @@
   --color-walnut: #a56b3f;
   --color-frame: #5a3420;
   --color-gold: #f4cf57;
-  --color-capture: #c5301f;
+  --color-capture: #e2614b;
 }
 
 @layer base {
@@ -119,15 +119,13 @@
       @apply bg-gold;
       box-shadow: none;
     }
-    &[data-target]::after {
-      content: "";
-      @apply absolute rounded-full;
+    &[data-target="capture"] {
+      @apply bg-capture;
+      box-shadow: none;
     }
     &[data-target="move"]::after {
-      @apply inset-[34%] bg-baize;
-    }
-    &[data-target="capture"]::after {
-      @apply inset-[4%] border-[5px] border-capture;
+      content: "";
+      @apply absolute inset-[34%] rounded-full bg-baize;
     }
     &:focus-visible {
       outline-offset: -4px;
@@ -175,7 +173,7 @@
   /* Keeps the controls clear of d1 on the smallest boards. */
   @container (max-width: 17rem) {
     .controls .button {
-      @apply px-2.5 text-sm;
+      @apply min-h-9 px-2.5 text-sm;
     }
   }
 
@@ -200,7 +198,7 @@
   }
 
   .win-card {
-    @apply w-full max-w-md rounded-2xl bg-maple p-8 text-ink shadow-2xl;
+    @apply relative w-full max-w-md rounded-2xl bg-maple p-8 text-ink shadow-2xl;
   }
 }
 

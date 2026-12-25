@@ -29,7 +29,7 @@
 
   .layout {
     /* Space the board has to leave for everything else on screen. */
-    --chrome: 19rem;
+    --chrome: 23rem;
     --board: clamp(13rem, min(100vw - 3rem, (100dvh - var(--chrome)) * 2 / 3), 32rem);
     @apply mx-auto grid min-h-dvh max-w-6xl content-center justify-center gap-6 px-6 py-6;
     grid-template-columns: var(--board);
@@ -48,13 +48,17 @@
     @apply grid grid-cols-4 gap-x-3;
   }
 
+  .solution {
+    @apply mt-4 flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2;
+  }
+
   /* Side by side once there is room, including phones held sideways. */
   @media (min-width: 64rem), (orientation: landscape) and (min-width: 40rem) {
     .layout {
       --chrome: 5rem;
       --board: clamp(13rem, min(50vw, (100dvh - var(--chrome)) * 2 / 3), 32rem);
       grid-template-columns: minmax(0, 28rem) var(--board);
-      grid-template-areas: "intro play" "stats play";
+      grid-template-areas: "intro play" "panel play";
       @apply gap-x-10 gap-y-8 lg:gap-x-20;
     }
     .intro {
@@ -64,9 +68,14 @@
     .play {
       grid-area: play;
     }
+    .panel {
+      grid-area: panel;
+    }
     .stats {
-      grid-area: stats;
-      @apply grid-cols-2 content-start gap-y-4;
+      @apply grid-cols-2 gap-y-4;
+    }
+    .solution {
+      @apply lg:mt-8;
     }
   }
 

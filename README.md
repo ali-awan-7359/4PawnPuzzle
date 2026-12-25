@@ -19,7 +19,11 @@ The shortest solution takes 25 moves, found by exhaustive search.
 - **Keyboard:** arrow keys to move around the board, Enter to pick up and place,
   Escape to cancel.
 
-Your best score is saved in your browser.
+**Show solution** plays a shortest solution from the current position, or tells
+you if that position can no longer be won. Any move you make takes over from it.
+
+Your best score is saved in your browser. Games that use the solution don't
+count.
 
 ## Development
 
@@ -48,9 +52,12 @@ frontend/
 │   ├── Game.tsx          Page content, score and controls
 │   ├── Board.tsx         Squares, pieces, drag and keyboard input
 │   ├── PieceIcon.tsx     Piece artwork
+│   ├── SolutionControl.tsx  Show solution button and status
 │   └── WinDialog.tsx     Victory message and confetti
 └── lib/
     ├── puzzle.ts         Board, move rules and game state
+    ├── solver.ts         Finds a shortest solution (run by solver.worker.ts)
+    ├── useSolution.ts    Plays the solution on the board
     └── useBestScore.ts   Saved best score
 ```
 

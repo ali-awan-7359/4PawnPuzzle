@@ -73,6 +73,45 @@ const KNIGHT_JUMPS = [
   [1, 2], [1, -2], [-1, 2], [-1, -2],
 ] as const;
 
+/** Squares a piece passes through in order, until something blocks it. */
+export interface Path {
+  squares: readonly Square[];
+  canMove: boolean;
+  canCapture: boolean;
+}
+
+/** Every path for a white piece on `from`, ignoring the other pieces. */
+export function getPaths(kind: Kind, from: Square): Path[] {
+  const path = (
+    [dr, dc]: readonly [number, number],
+    { reach = 1, canMove = true, canCapture = true } = {},
+  ): Path => {
+    const squares: Square[] = [];
+    for (let step = 1; step <= reach; step++) {
+      const to = { row: from.row + dr * step, col: from.col + dc * step };
+      // Missing squares block sliding pieces.
+      if (!isPlayable(to)) break;
+      squares.push(to);
+    }
+    return { squares, canMove, canCapture };
+  };
+
+  switch (kind) {
+    case "knight":
+      return KNIGHT_JUMPS.map((jump) => path(jump));
+    case "bishop":
+      return DIAGONALS.map((step) => path(step, { reach: ROWS }));
+    case "rook":
+      return ORTHOGONALS.map((step) => path(step, { reach: ROWS }));
+    case "pawn":
+      return [
+        path([-1, 0], { canCapture: false }),
+        path([-1, -1], { canMove: false }),
+        path([-1, 1], { canMove: false }),
+      ];
+  }
+}
+
 /** White moves alone in this puzzle, so black pieces never have a move. */
 export function getLegalMoves(
   pieces: readonly Piece[],
@@ -80,46 +119,18 @@ export function getLegalMoves(
 ): Square[] {
   if (piece.color === "b") return [];
 
-  const offset = (dr: number, dc: number): Square => ({
-    row: piece.row + dr,
-    col: piece.col + dc,
-  });
-  const isEnemy = (square: Square) =>
-    pieceAt(pieces, square)?.color === "b";
-  const isEmpty = (square: Square) => !pieceAt(pieces, square);
-
-  switch (piece.kind) {
-    case "knight":
-      return KNIGHT_JUMPS.map(([dr, dc]) => offset(dr, dc)).filter(
-        (to) => isPlayable(to) && (isEmpty(to) || isEnemy(to)),
-      );
-
-    case "pawn":
-      return [
-        ...[offset(-1, 0)].filter(isEmpty),
-        ...[offset(-1, -1), offset(-1, 1)].filter(isEnemy),
-      ].filter(isPlayable);
-
-    case "bishop":
-    case "rook": {
-      const moves: Square[] = [];
-      const directions = piece.kind === "rook" ? ORTHOGONALS : DIAGONALS;
-      for (const [dr, dc] of directions) {
-        for (let step = 1; ; step++) {
-          const to = offset(dr * step, dc * step);
-          // Missing squares block sliding pieces.
-          if (!isPlayable(to)) break;
-          if (isEmpty(to)) {
-            moves.push(to);
-            continue;
-          }
-          if (isEnemy(to)) moves.push(to);
-          break;
-        }
+  const moves: Square[] = [];
+  for (const { squares, canMove, canCapture } of getPaths(piece.kind, piece)) {
+    for (const to of squares) {
+      const occupant = pieceAt(pieces, to);
+      if (occupant) {
+        if (canCapture && occupant.color === "b") moves.push(to);
+        break;
       }
-      return moves;
+      if (canMove) moves.push(to);
     }
   }
+  return moves;
 }
 
 export function applyMove(
@@ -142,11 +153,15 @@ export const pawnsLeft = (pieces: readonly Piece[]) =>
 interface Position {
   pieces: readonly Piece[];
   lastMove: Move | null;
+  /** True once the solution has played a move on the way here. */
+  assisted: boolean;
 }
 
 export interface GameState extends Position {
   history: readonly Position[];
   selectedId: string | null;
+  /** Solution moves still to play, or "none" if the position is lost. */
+  solution: readonly Move[] | "solving" | "none" | null;
 }
 
 export type GameAction =
@@ -154,14 +169,20 @@ export type GameAction =
   | { type: "select"; id: string }
   | { type: "drop"; square: Square | null }
   | { type: "deselect" }
+  | { type: "solve" }
+  | { type: "show-solution"; solution: readonly Move[] | null }
+  | { type: "play-next" }
+  | { type: "stop" }
   | { type: "undo" }
   | { type: "reset" };
 
 export const INITIAL_STATE: GameState = {
   pieces: INITIAL_PIECES,
   lastMove: null,
+  assisted: false,
   history: [],
   selectedId: null,
+  solution: null,
 };
 
 /** Plays the selected piece to `to`, or returns null if that is illegal. */
@@ -174,15 +195,35 @@ function tryMove(state: GameState, to: Square): GameState | null {
   return {
     pieces: applyMove(state.pieces, piece.id, to),
     lastMove: { from: { row: piece.row, col: piece.col }, to },
+    assisted: state.assisted,
     history: [
       ...state.history,
-      { pieces: state.pieces, lastMove: state.lastMove },
+      {
+        pieces: state.pieces,
+        lastMove: state.lastMove,
+        assisted: state.assisted,
+      },
     ],
     selectedId: null,
+    solution: null,
   };
 }
 
-export function gameReducer(state: GameState, action: GameAction): GameState {
+function playNext(state: GameState): GameState {
+  if (!Array.isArray(state.solution)) return state;
+  const [move, ...rest]: Move[] = state.solution;
+  const piece = move && pieceAt(state.pieces, move.from);
+  const moved = piece && tryMove({ ...state, selectedId: piece.id }, move.to);
+  if (!moved) return { ...state, solution: null };
+  return { ...moved, assisted: true, solution: rest.length ? rest : null };
+}
+
+export function gameReducer(current: GameState, action: GameAction): GameState {
+  if (action.type === "play-next") return playNext(current);
+
+  // Anything the player does takes over from the solution.
+  const state = current.solution ? { ...current, solution: null } : current;
+
   switch (action.type) {
     case "undo": {
       const previous = state.history.at(-1);
@@ -191,8 +232,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         ...previous,
         history: state.history.slice(0, -1),
         selectedId: null,
+        solution: null,
       };
     }
+    case "stop":
+      return state;
     case "reset":
       return INITIAL_STATE;
     case "deselect":
@@ -203,6 +247,14 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   if (pawnsLeft(state.pieces) === 0) return state;
 
   switch (action.type) {
+    case "solve":
+      return { ...state, selectedId: null, solution: "solving" };
+    case "show-solution":
+      return {
+        ...state,
+        selectedId: null,
+        solution: action.solution ?? "none",
+      };
     case "select": {
       const piece = state.pieces.find(({ id }) => id === action.id);
       return piece?.color === "w" ? { ...state, selectedId: piece.id } : state;

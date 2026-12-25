@@ -2,6 +2,7 @@
 
 import { useEffect, useReducer } from "react";
 import Board from "./Board";
+import SolutionControl from "./SolutionControl";
 import WinDialog from "./WinDialog";
 import {
   gameReducer,
@@ -11,17 +12,19 @@ import {
   squareName,
 } from "@/lib/puzzle";
 import { recordScore, useBestScore } from "@/lib/useBestScore";
+import { useSolution } from "@/lib/useSolution";
 
 export default function Game() {
   const [state, dispatch] = useReducer(gameReducer, INITIAL_STATE);
+  useSolution(state, dispatch);
   const best = useBestScore();
   const moves = state.history.length;
   const remaining = pawnsLeft(state.pieces);
   const won = remaining === 0;
 
   useEffect(() => {
-    if (won) recordScore(moves);
-  }, [won, moves]);
+    if (won && !state.assisted) recordScore(moves);
+  }, [won, moves, state.assisted]);
 
   const stats = [
     ["Pawns left", remaining],
@@ -63,16 +66,23 @@ export default function Game() {
         </div>
       </div>
 
-      <dl className="stats">
-        {stats.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-sm text-sage">{label}</dt>
-            <dd className="text-2xl font-bold tabular-nums lg:text-4xl">
-              {value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <div className="panel">
+        <dl className="stats">
+          {stats.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-sm text-sage">{label}</dt>
+              <dd className="text-2xl font-bold tabular-nums lg:text-4xl">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <SolutionControl
+          solution={state.solution}
+          disabled={won}
+          dispatch={dispatch}
+        />
+      </div>
 
       <p className="sr-only" role="status">
         {state.lastMove &&
@@ -82,6 +92,7 @@ export default function Game() {
       {won && (
         <WinDialog
           moves={moves}
+          assisted={state.assisted}
           onRestart={() => dispatch({ type: "reset" })}
         />
       )}

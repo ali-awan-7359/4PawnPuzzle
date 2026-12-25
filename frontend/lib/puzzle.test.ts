@@ -13,6 +13,7 @@ import {
   type GameState,
   type Piece,
 } from "./puzzle.ts";
+import { solve } from "./solver.ts";
 
 const SOLUTION =
   "d3d2 c3d3 b3c3 b2b3 d1b2 d2d1 d3d2 c4d3 c3c4 d4c3 c4d4 b2c4 c4b6 " +
@@ -98,4 +99,42 @@ test("dropping on an illegal square changes nothing", () => {
       INITIAL_STATE,
     );
   }
+});
+
+test("the solver finds a shortest solution, and it plays to a win", () => {
+  const solution = solve(INITIAL_PIECES);
+  assert.equal(solution?.length, SHORTEST_SOLUTION);
+  let state = gameReducer(INITIAL_STATE, { type: "show-solution", solution });
+  for (let i = 0; i < SHORTEST_SOLUTION; i++) {
+    state = gameReducer(state, { type: "play-next" });
+  }
+  assert.equal(pawnsLeft(state.pieces), 0);
+  assert.equal(state.solution, null);
+  assert.equal(state.assisted, true);
+});
+
+test("the solver continues from the current position", () => {
+  const state = tap(INITIAL_STATE, "d3", "d2", "c3", "d3");
+  assert.equal(solve(state.pieces)?.length, SHORTEST_SOLUTION - 2);
+});
+
+test("a lost position has no solution", () => {
+  // Found by random play: the pawns have advanced too far.
+  const lost = tap(
+    INITIAL_STATE,
+    ..."d3d2 c4d3 c3c4 b3c3 a3b3 a2a3".match(/[a-d]\d/g)!,
+  );
+  assert.equal(lost.history.length, 6);
+  assert.equal(solve(lost.pieces), null);
+  const state = gameReducer(lost, { type: "show-solution", solution: null });
+  assert.equal(state.solution, "none");
+  assert.equal(gameReducer(state, { type: "undo" }).solution, null);
+});
+
+test("touching the board stops the solution, and undo clears the help", () => {
+  const solution = solve(INITIAL_PIECES);
+  let state = gameReducer(INITIAL_STATE, { type: "show-solution", solution });
+  state = gameReducer(state, { type: "play-next" });
+  assert.equal(tap(state, "a3").solution, null);
+  assert.deepEqual(gameReducer(state, { type: "undo" }), INITIAL_STATE);
 });

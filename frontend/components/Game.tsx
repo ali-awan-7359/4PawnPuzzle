@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useReducer, useState, type CSSProperties } from "react";
 import Board from "./Board";
 import Settings from "./Settings";
@@ -88,6 +89,9 @@ export default function Game() {
         >
           {begun ? "Loading…" : "Play"}
         </button>
+        <Link href="/solution" className="link mt-3">
+          Rules and solution
+        </Link>
       </section>
 
       <div className="hud" inert={!playing}>
